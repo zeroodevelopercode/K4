@@ -5,32 +5,28 @@ import PixelRocket from "./PixelRocket.jsx";
 import { PIXEL } from "../lib/pixelEase.js";
 import { preloadAssets } from "../lib/preload.js";
 import { planetUrls } from "../data/planets.js";
+import { useStage } from "../lib/stage.js";
 
 /* --Loading-- */
 
 const MIN_MS = 2800;
-const SEGMENTS = 20;
 
+// Hanya roket: asset dimuat diam-diam, roket pergi ke kiri saat selesai
 export default function Loading({ onDone }) {
-  const [pct, setPct] = useState(0);
+  const { w, u } = useStage();
   const [phase, setPhase] = useState("load");
-  const real = useRef(0);
   const finished = useRef(false);
 
   /* --loadAssets-- */
 
   useEffect(() => {
-    preloadAssets(planetUrls, (v) => (real.current = v));
-    const start = performance.now();
-    let raf;
-    const loop = (now) => {
-      const shown = Math.min(real.current, (now - start) / MIN_MS);
-      setPct(Math.round(shown * 100));
-      if (shown >= 1) setTimeout(() => setPhase("exit"), 350);
-      else raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    let alive = true;
+    const t0 = performance.now();
+    preloadAssets(planetUrls, () => {}).then(() => {
+      const wait = Math.max(0, MIN_MS - (performance.now() - t0)) + 350;
+      setTimeout(() => alive && setPhase("exit"), wait);
+    });
+    return () => { alive = false; };
   }, []);
 
   const exit = phase === "exit";
@@ -46,27 +42,16 @@ export default function Loading({ onDone }) {
       exit={{ x: "-100%" }}
       transition={{ duration: 0.8, ease: PIXEL }}
     >
-      <Starfield speed={exit ? 9 : 4} meteors />
-      <div className="loading-box">
-        <motion.div
-          className="rocket"
-          initial={{ x: "70vw" }}
-          animate={exit ? { x: "-130vw" } : { x: 0 }}
-          transition={exit ? { duration: 0.9, ease: [0.6, 0, 1, 0.7] } : { duration: 1.1, delay: 0.35, ease: PIXEL }}
-          onAnimationComplete={finish}
-        >
-          <div className="bob"><PixelRocket /></div>
-        </motion.div>
-
-        <p className="loading-text">MEMUAT TATA SURYA<span className="dots" /></p>
-
-        <div className="bar" aria-label={`${pct}%`}>
-          {Array.from({ length: SEGMENTS }, (_, i) => (
-            <i key={i} className={i < Math.round((pct / 100) * SEGMENTS) ? "on" : ""} />
-          ))}
-        </div>
-        <p className="pct">{pct}%</p>
-      </div>
+      <Starfield speed={exit ? 9 : 4} px={u} />
+      <motion.div
+        className="rocket"
+        initial={{ x: w * 0.7 }}
+        animate={exit ? { x: -w * 1.3 } : { x: 0 }}
+        transition={exit ? { duration: 0.9, ease: [0.6, 0, 1, 0.7] } : { duration: 1.1, delay: 0.35, ease: PIXEL }}
+        onAnimationComplete={finish}
+      >
+        <div className="bob"><PixelRocket /></div>
+      </motion.div>
     </motion.section>
   );
 }

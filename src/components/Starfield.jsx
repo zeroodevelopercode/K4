@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 
 /* --Starfield-- */
 
-const PX = 3;
 const LAYERS = [
   { v: 0.3, c: "#5b6b9a" },
   { v: 0.6, c: "#9fb0e0" },
@@ -11,7 +10,8 @@ const LAYERS = [
 const TAIL = ["#ffffff", "#aab8e8", "#6d7bb0", "#3d4a7a"];
 
 // Bintang bergerak ke kanan (roket menghadap kiri). speed berubah halus.
-export default function Starfield({ speed = 0.2, meteors = false }) {
+export default function Starfield({ speed = 0.2, meteors = false, px = 3 }) {
+  const PX = Math.max(2, Math.round(px));
   const ref = useRef(null);
   const target = useRef(speed);
   target.current = speed;
@@ -71,7 +71,7 @@ export default function Starfield({ speed = 0.2, meteors = false }) {
     window.addEventListener("resize", init);
     raf = requestAnimationFrame(frame);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", init); };
-  }, [meteors]);
+  }, [meteors, PX]);
 
   return <canvas ref={ref} className="starfield" />;
 }
