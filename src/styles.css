@@ -35,6 +35,14 @@ button { -webkit-appearance: none; appearance: none; border: 0; outline: none; c
   background-repeat: no-repeat; background-size: 6240px 150px; image-rendering: pixelated; will-change: transform;
 }
 
+/* --land & surface-- */
+
+.land-btn:hover .art { --oy: 15 !important; }
+.surface { position: absolute; inset: 0; z-index: 20; background: #05060d; touch-action: none; }
+.surface canvas { position: absolute; inset: 0; display: block; image-rendering: pixelated; }
+.surface-fade { position: absolute; inset: 0; background: #000; pointer-events: none; z-index: 2; }
+.surface .art { flex: none; }
+
 /* --rotate-- */
 
 .rotate { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
