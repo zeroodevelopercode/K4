@@ -42,6 +42,9 @@ button { -webkit-appearance: none; appearance: none; border: 0; outline: none; c
 .surface canvas { position: absolute; inset: 0; display: block; image-rendering: pixelated; }
 .surface-fade { position: absolute; inset: 0; background: #000; pointer-events: none; z-index: 2; }
 .surface .art { flex: none; }
+.enter-btn:hover .art { --oy: 15 !important; }
+.menu-opt:hover { border-color: #f5d547 !important; }
+.hot:hover { filter: brightness(1.3); }
 
 /* --rotate-- */
 
