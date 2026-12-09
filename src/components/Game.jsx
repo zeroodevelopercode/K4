@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import Starfield from "./Starfield.jsx";
 import RocketFlight from "./RocketFlight.jsx";
 import Art from "./Art.jsx";
+import Surface from "./Surface.jsx";
+import { surfaceUrls } from "../data/surface.js";
 import { planets, ROCKET, EARTH, FRAME_W, FRAME_H } from "../data/planets.js";
 import { UI, uiUrls, BTN, BUTTONS, PLATE_W, BACK_W } from "../data/ui.js";
 import { preloadImages } from "../lib/preload.js";
@@ -17,7 +19,7 @@ const HW = FRAME_W / 2, HH = FRAME_H / 2;
 
 export default function Game() {
   const { w, h, u, k } = useStage();
-  const [phase, setPhase] = useState("menu"); // menu | loading | lineup
+  const [phase, setPhase] = useState("menu"); // menu | loading | lineup | landload | surface
   const [ready, setReady] = useState(false);
   const [warp, setWarp] = useState(false);
   const [sel, setSel] = useState(null);
@@ -42,6 +44,7 @@ export default function Game() {
   const hidden = { x: w / 2 - HW, y: h / 2 - HH, scale: 0.15, opacity: 0 };
 
   const target = (i) => {
+    if (phase === "landload" && i === sel) return { x: w / 2 - HW, y: h / 2 - HH, scale: k, opacity: 1 };
     if (phase === "lineup") return { x: slotX(i) - HW, y: lineY - HH, scale: kLine, opacity: 1 };
     if (i === EARTH) {
       return phase === "menu"
@@ -67,12 +70,25 @@ export default function Game() {
     });
   };
   const onWarp = useCallback(() => setWarp(true), []);
+  const land = () => {
+    if (phase !== "lineup" || sel !== 0 || busy.current) return;
+    busy.current = true;
+    progress.current = 0;
+    loaded.current = false;
+    setWarp(false);
+    setPhase("landload");
+    preloadImages(surfaceUrls, (v) => (progress.current = v)).then(() => {
+      progress.current = 1;
+      loaded.current = true;
+    });
+  };
   const onGone = useCallback(() => {
-    setPhase("lineup");
+    setPhase((p) => (p === "landload" ? "surface" : "lineup"));
     setWarp(false);
     busy.current = false;
   }, []);
   const back = () => { setSel(null); setPhase("menu"); };
+  const leave = () => { setSel(null); setPhase("lineup"); };
 
   const inMenu = phase === "menu" && ready;
   const inLine = phase === "lineup";
@@ -80,7 +96,7 @@ export default function Game() {
 
   return (
     <>
-      <Starfield speed={warp ? 5 : phase === "loading" ? 0.9 : inLine ? 0.15 : 0.25} px={1} />
+      {phase !== "surface" && <Starfield speed={warp ? 5 : phase === "loading" || phase === "landload" ? 0.9 : inLine ? 0.15 : 0.25} px={1} />}
 
       <motion.div
         className="ui"
@@ -123,8 +139,8 @@ export default function Game() {
       </motion.div>
 
       {planets.map((p, i) => {
-        const on = sel === i;
-        const dim = sel !== null && !on;
+        const on = sel === i && inLine;
+        const dim = inLine && sel !== null && !on;
         return (
           <motion.div
             key={p.name}
@@ -147,7 +163,7 @@ export default function Game() {
         );
       })}
 
-      {phase === "loading" && (
+      {(phase === "loading" || phase === "landload") && (
         <RocketFlight key="rocket" cx={w / 2} cy={h / 2} k={k} progressRef={progress} loadedRef={loaded} onWarp={onWarp} onGone={onGone} />
       )}
 
@@ -175,6 +191,17 @@ export default function Game() {
       </motion.div>
 
       <motion.button
+        className="ui land-btn"
+        style={{ left: "50%", marginLeft: -65 * k, top: lineY + 62 * kLine + u * 3 + 15 * kLab + u * 4, pointerEvents: inLine && sel === 0 ? "auto" : "none" }}
+        initial={false}
+        animate={{ opacity: inLine && sel === 0 ? 1 : 0, y: inLine && sel === 0 ? 0 : u * 3 }}
+        transition={{ duration: 0.35, ease: EASE }}
+        onClick={land}
+      >
+        <Art src={UI.land} w={130} h={15} sw={130} sh={30} k={k} />
+      </motion.button>
+
+      <motion.button
         className="ui back-btn"
         style={{ left: k * 4, top: k * 4, pointerEvents: inLine ? "auto" : "none" }}
         animate={{ opacity: inLine ? 1 : 0 }}
@@ -183,6 +210,7 @@ export default function Game() {
       >
         <Art src={UI.back} w={BACK_W} h={15} sw={260} sh={16} k={k} />
       </motion.button>
+      {phase === "surface" && <Surface onExit={leave} />}
     </>
   );
 }
