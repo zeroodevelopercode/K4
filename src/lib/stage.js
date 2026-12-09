@@ -2,12 +2,12 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 /* --stageContext-- */
 
-export const StageCtx = createContext({ w: 800, h: 360, u: 2, f: 12, t: 44, portrait: false });
+export const StageCtx = createContext({ w: 800, h: 360, u: 2, k: 2, portrait: false });
 export const useStage = () => useContext(StageCtx);
 
 /* --useStageSize-- */
 
-// u = 1 "pixel UI" (px layar), f = ukuran font, t = ukuran judul
+// u = satuan kecil (px layar), k = skala sprite (bilangan bulat, agar pixel tajam)
 export function useStageSize() {
   const read = () => ({ w: window.innerWidth, h: window.innerHeight });
   const [s, setS] = useState(read);
@@ -23,5 +23,5 @@ export function useStageSize() {
   }, []);
 
   const u = Math.min(6, Math.max(2, Math.floor(s.h / 150)));
-  return { ...s, portrait: s.h > s.w, u, f: u * 6, t: u * 22 };
+  return { ...s, portrait: s.h > s.w, u, k: Math.max(1, Math.round(s.h / 190)) };
 }
