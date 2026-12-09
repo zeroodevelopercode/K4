@@ -10,6 +10,7 @@ export const UI = {
   back: base + "back.png",
   head: base + "head.png",
   rotate: base + "rotate.png",
+  land: base + "land.png",             // 130x30: tombol MENDARAT (normal / hover)
 };
 export const uiUrls = Object.values(UI);
 
