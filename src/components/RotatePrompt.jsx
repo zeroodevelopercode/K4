@@ -1,5 +1,7 @@
 import Starfield from "./Starfield.jsx";
 import Sprite from "./Sprite.jsx";
+import Art from "./Art.jsx";
+import { UI } from "../data/ui.js";
 import { useStage } from "../lib/stage.js";
 
 /* --phoneGrid-- */
@@ -17,12 +19,13 @@ const COLORS = { K: "#e8ecff", W: "#1b2145", B: "#4aa3df", G: "#8fa0ff" };
 /* --RotatePrompt-- */
 
 export default function RotatePrompt() {
-  const { u } = useStage();
+  const { w } = useStage();
+  const k = Math.max(1, Math.floor(w / 140));
   return (
-    <section className="rotate">
-      <Starfield speed={0.25} px={u} />
+    <section className="rotate" style={{ "--px": `${k * 4}px` }}>
+      <Starfield speed={0.25} px={1} />
       <div className="phone"><Sprite rows={PHONE} palette={COLORS} /></div>
-      <p className="rotate-text">PUTAR KE LANDSCAPE</p>
+      <Art src={UI.rotate} w={130} h={18} sw={130} sh={18} k={k} />
     </section>
   );
 }

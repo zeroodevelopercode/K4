@@ -1,48 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Starfield from "./Starfield.jsx";
-import RocketOrbit from "./RocketOrbit.jsx";
+import RocketFlight from "./RocketFlight.jsx";
+import Art from "./Art.jsx";
 import { planets, ROCKET, EARTH, FRAME_W, FRAME_H } from "../data/planets.js";
+import { UI, uiUrls, BTN, BUTTONS, PLATE_W, BACK_W } from "../data/ui.js";
 import { preloadImages } from "../lib/preload.js";
 import { useStage } from "../lib/stage.js";
 
 /* --konstanta-- */
 
 const EASE = [0.65, 0, 0.35, 1];
-const BUTTONS = ["PLAY", "MULTIPLAYER", "SETTING", "MARKETPLACE"];
-const MIN_LOAD = 3800;
 const HW = FRAME_W / 2, HH = FRAME_H / 2;
 
 /* --Game-- */
 
 export default function Game() {
-  const { w, h, u } = useStage();
+  const { w, h, u, k } = useStage();
   const [phase, setPhase] = useState("menu"); // menu | loading | lineup
   const [ready, setReady] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const [warp, setWarp] = useState(false);
   const [sel, setSel] = useState(null);
+  const [hov, setHov] = useState(null);
   const busy = useRef(false);
+  const progress = useRef(0);
+  const loaded = useRef(false);
 
-  // Muat bumi + roket dulu (untuk menu)
+  // Muat UI + bumi + roket dulu (untuk menu)
   useEffect(() => {
-    preloadImages([planets[EARTH].src, ROCKET]).then(() => setReady(true));
+    preloadImages([planets[EARTH].src, ROCKET, ...uiUrls]).then(() => setReady(true));
   }, []);
 
   /* --geometri-- */
 
-  const kBig = Math.max(1, Math.round(h / 190));
   const cell = w / 7;
-  const kLine = Math.min(kBig, cell / FRAME_W);
+  const kLine = Math.min(k, cell / FRAME_W);
+  const kLab = Math.max(1, Math.min(k, Math.floor(cell / 52)));
   const lineY = h * 0.46;
   const slotX = (i) => cell * (i + 0.5);
+  const menuEarth = { x: w * 0.72 - HW, y: h * 0.54 - HH, scale: k };
   const hidden = { x: w / 2 - HW, y: h / 2 - HH, scale: 0.15, opacity: 0 };
 
   const target = (i) => {
     if (phase === "lineup") return { x: slotX(i) - HW, y: lineY - HH, scale: kLine, opacity: 1 };
     if (i === EARTH) {
       return phase === "menu"
-        ? { x: w * 0.72 - HW, y: h * 0.54 - HH, scale: kBig, opacity: ready ? 1 : 0 }
-        : { x: w / 2 - HW, y: h / 2 - HH, scale: kBig, opacity: 1 };
+        ? { ...menuEarth, opacity: ready ? 1 : 0 }
+        : { x: w / 2 - HW, y: h / 2 - HH, scale: k, opacity: 1 };
     }
     return hidden;
   };
@@ -52,46 +56,71 @@ export default function Game() {
   const play = () => {
     if (phase !== "menu" || !ready || busy.current) return;
     busy.current = true;
-    setLeaving(false);
+    progress.current = 0;
+    loaded.current = false;
+    setWarp(false);
+    setHov(null);
     setPhase("loading");
-    const t0 = performance.now();
-    preloadImages(planets.map((p) => p.src)).then(() => {
-      setTimeout(() => setLeaving(true), Math.max(0, MIN_LOAD - (performance.now() - t0)));
+    preloadImages(planets.map((p) => p.src), (v) => (progress.current = v)).then(() => {
+      progress.current = 1;
+      loaded.current = true;
     });
   };
+  const onWarp = useCallback(() => setWarp(true), []);
   const onGone = useCallback(() => {
     setPhase("lineup");
+    setWarp(false);
     busy.current = false;
   }, []);
   const back = () => { setSel(null); setPhase("menu"); };
 
   const inMenu = phase === "menu" && ready;
   const inLine = phase === "lineup";
+  const panelLeft = w * 0.04, panelTop = Math.max(0, h * 0.56 - 75 * k);
 
   return (
     <>
-      <Starfield speed={phase === "loading" ? 0.7 : inLine ? 0.15 : 0.25} px={u} />
+      <Starfield speed={warp ? 5 : phase === "loading" ? 0.9 : inLine ? 0.15 : 0.25} px={1} />
 
-      <motion.h1 className="title ui" animate={{ opacity: inMenu ? 1 : 0, y: inMenu ? 0 : -u * 8 }} transition={{ duration: 0.7, ease: EASE }}>
-        PIXELES
-      </motion.h1>
+      <motion.div
+        className="ui"
+        style={{ left: "50%", top: k * 4, marginLeft: -65 * k, pointerEvents: "none" }}
+        animate={{ opacity: inMenu ? 1 : 0, y: inMenu ? 0 : -k * 12 }}
+        transition={{ duration: 0.7, ease: EASE }}
+      >
+        <Art src={UI.title} w={130} h={30} sw={130} sh={30} k={k} />
+      </motion.div>
 
-      <nav className="buttons ui" style={{ left: w * 0.07, top: h * 0.58, pointerEvents: inMenu ? "auto" : "none" }}>
+      <motion.div
+        className="ui"
+        style={{ left: panelLeft, top: panelTop, width: 130 * k, height: 150 * k, pointerEvents: inMenu ? "auto" : "none" }}
+        initial={{ opacity: 0, x: -k * 20 }}
+        animate={inMenu ? { opacity: 1, x: 0 } : { opacity: 0, x: -k * 20 }}
+        transition={{ duration: 0.7, ease: EASE, delay: inMenu ? 0.3 : 0 }}
+      >
+        <Art src={UI.menu} w={130} h={150} sw={130} sh={150} k={k} />
         {BUTTONS.map((label, i) => (
-          <motion.button
+          <motion.div
             key={label}
-            className={`pbtn ${label === "PLAY" ? "primary" : ""}`}
-            initial={{ opacity: 0, x: -u * 12 }}
-            animate={inMenu ? { opacity: 1, x: 0 } : { opacity: 0, x: -u * 12 }}
-            transition={{ duration: 0.6, ease: EASE, delay: inMenu ? 0.3 + i * 0.08 : 0 }}
-            whileHover={{ scale: 1.07, x: u * 3 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={label === "PLAY" ? play : undefined}
+            className="overlay"
+            style={{ transformOrigin: `${(BTN.x + BTN.w / 2) * k}px ${(BTN.top + i * BTN.pitch + BTN.h / 2) * k}px` }}
+            animate={hov === i ? { opacity: 1, scale: 1.08, x: k * 2 } : { opacity: 0, scale: 1, x: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
           >
-            {label}
-          </motion.button>
+            <Art src={UI.menuHover} w={130} h={150} sw={520} sh={150} ox={i * 130} k={k} />
+          </motion.div>
         ))}
-      </nav>
+        {BUTTONS.map((label, i) => (
+          <div
+            key={label}
+            className="hit"
+            style={{ left: BTN.x * k, top: (BTN.top + i * BTN.pitch) * k, width: BTN.w * k, height: (BTN.h + 1) * k }}
+            onPointerEnter={() => setHov(i)}
+            onPointerLeave={() => setHov(null)}
+            onClick={label === "PLAY" ? play : undefined}
+          />
+        ))}
+      </motion.div>
 
       {planets.map((p, i) => {
         const on = sel === i;
@@ -101,7 +130,7 @@ export default function Game() {
             key={p.name}
             className="planet"
             style={{ pointerEvents: inLine ? "auto" : "none" }}
-            initial={i === EARTH ? { x: w * 0.72 - HW, y: h * 0.54 - HH, scale: kBig, opacity: 0 } : hidden}
+            initial={i === EARTH ? { ...menuEarth, opacity: 0 } : hidden}
             animate={target(i)}
             transition={{ duration: 1.3, ease: EASE, delay: inLine && i !== EARTH ? 0.2 + Math.abs(i - EARTH) * 0.12 : 0 }}
             onClick={() => inLine && setSel(on ? null : i)}
@@ -118,33 +147,41 @@ export default function Game() {
         );
       })}
 
-      {phase === "loading" && <RocketOrbit key="rocket" cx={w / 2} cy={h / 2} k={kBig} leaving={leaving} onGone={onGone} />}
+      {phase === "loading" && (
+        <RocketFlight key="rocket" cx={w / 2} cy={h / 2} k={k} progressRef={progress} loadedRef={loaded} onWarp={onWarp} onGone={onGone} />
+      )}
 
       {planets.map((p, i) => (
         <div key={p.name} className="plate-wrap ui" style={{ left: slotX(i), top: lineY + 62 * kLine + u * 3 }}>
           <motion.button
-            className={`plate ${sel === i ? "on" : ""}`}
+            className={`plate-btn ${sel === i ? "on" : ""}`}
             style={{ pointerEvents: inLine ? "auto" : "none" }}
             animate={{ opacity: inLine ? 1 : 0, y: inLine ? 0 : u * 4 }}
             transition={{ duration: 0.6, ease: EASE, delay: inLine ? 1.1 + i * 0.07 : 0 }}
             onClick={() => setSel(sel === i ? null : i)}
           >
-            {p.label}
+            <Art src={UI.names} w={PLATE_W[p.label]} h={15} sw={260} sh={112} oy={i * 16} k={kLab} />
           </motion.button>
         </div>
       ))}
 
-      <motion.h2 className="head ui" animate={{ opacity: inLine ? 1 : 0 }} transition={{ duration: 0.6, delay: inLine ? 1 : 0 }}>
-        TATA SURYA
-      </motion.h2>
+      <motion.div
+        className="ui"
+        style={{ left: "50%", top: k * 5, marginLeft: -65 * k, pointerEvents: "none" }}
+        animate={{ opacity: inLine ? 1 : 0 }}
+        transition={{ duration: 0.6, delay: inLine ? 1 : 0 }}
+      >
+        <Art src={UI.head} w={130} h={10} sw={130} sh={10} k={k} />
+      </motion.div>
+
       <motion.button
-        className="pbtn small back ui"
-        style={{ pointerEvents: inLine ? "auto" : "none" }}
+        className="ui back-btn"
+        style={{ left: k * 4, top: k * 4, pointerEvents: inLine ? "auto" : "none" }}
         animate={{ opacity: inLine ? 1 : 0 }}
         transition={{ duration: 0.5, delay: inLine ? 1 : 0 }}
         onClick={back}
       >
-        ◀ MENU
+        <Art src={UI.back} w={BACK_W} h={15} sw={260} sh={16} k={k} />
       </motion.button>
     </>
   );

@@ -10,8 +10,8 @@ const LAYERS = [
 const TAIL = ["#ffffff", "#aab8e8", "#6d7bb0", "#3d4a7a"];
 
 // Bintang bergerak ke kanan (roket menghadap kiri). speed berubah halus.
-export default function Starfield({ speed = 0.2, meteors = false, px = 3 }) {
-  const PX = Math.max(2, Math.round(px));
+export default function Starfield({ speed = 0.2, meteors = false, px = 1 }) {
+  const PX = Math.max(1, Math.round(px));
   const ref = useRef(null);
   const target = useRef(speed);
   target.current = speed;
@@ -24,7 +24,7 @@ export default function Starfield({ speed = 0.2, meteors = false, px = 3 }) {
     const init = () => {
       w = cv.width = cv.clientWidth;
       h = cv.height = cv.clientHeight;
-      const n = Math.round((w * h) / 7000);
+      const n = Math.round((w * h) / (1100 * PX));
       stars = Array.from({ length: n }, () => ({
         x: Math.random() * w, y: Math.random() * h,
         l: Math.floor(Math.random() * 3), big: Math.random() < 0.15, t: Math.random() * 100,
